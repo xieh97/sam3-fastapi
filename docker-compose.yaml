@@ -1,0 +1,46 @@
+name: sam3-fastapi
+
+services:
+
+  init-service:
+    image: busybox
+    container_name: xieh97-init-service
+    command: sh -c "mkdir -p /models/sam3 /logs/sam3-fastapi && chmod -R g+rwX /models/sam3 /logs/sam3-fastapi"
+    volumes:
+      - model-data:/models
+      - log-data:/logs
+    restart: "no"
+
+  sam3-fastapi:
+    build: .
+    image: xieh97-sam3-fastapi:latest
+    container_name: xieh97-sam3-fastapi
+    depends_on:
+      init-service:
+        required: true
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    env_file: "app.env"
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: model-data
+        target: /models
+        read_only: false
+        volume:
+          nocopy: true
+          subpath: sam3
+      - type: volume
+        source: log-data
+        target: /logs
+        read_only: false
+        volume:
+          nocopy: true
+          subpath: sam3-fastapi
+
+volumes:
+  model-data:
+    name: "model-checkpoints"
+  log-data:
+    name: "app-logs"
